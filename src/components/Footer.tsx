@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Check, Instagram, Linkedin, Mail, X } from 'lucide-react';
 import { HOTEL_CONTACT } from '../data/hotelData';
+import { subscribeNewsletter } from '../services/hotelApi';
 
 export const Footer: React.FC = () => {
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -19,20 +20,11 @@ export const Footer: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/newsletter', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: newsletterEmail }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Subscription failed.');
-      } else {
-        setSubscribed(true);
-        setNewsletterEmail('');
-      }
-    } catch {
-      setError('Unable to subscribe right now.');
+      await subscribeNewsletter(newsletterEmail);
+      setSubscribed(true);
+      setNewsletterEmail('');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to subscribe right now.');
     } finally {
       setSubmitting(false);
     }

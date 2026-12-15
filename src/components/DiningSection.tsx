@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Clock, CheckCircle2, X } from 'lucide-react';
 import { DINING_DATA } from '../data/hotelData';
+import { createDiningReservation } from '../services/hotelApi';
 import { LuxuryImage } from './LuxuryImage';
 
 export const DiningSection: React.FC = () => {
@@ -43,28 +44,21 @@ export const DiningSection: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/dining-reservations', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          venueName,
-          date,
-          time,
-          guests,
-          guestName,
-          email,
-          phone,
-          notes,
-        }),
+      const data = await createDiningReservation({
+        venueName,
+        date,
+        time,
+        guests,
+        guestName,
+        email,
+        phone,
+        notes,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setFormError(data.error || 'Could not complete table reservation.');
-      } else {
-        setConfirmationRef(data.referenceCode);
-      }
-    } catch {
-      setFormError('Connection error while contacting the dining concierge.');
+      setConfirmationRef(data.referenceCode);
+    } catch (err: unknown) {
+      setFormError(
+        err instanceof Error ? err.message : 'Connection error while contacting the dining concierge.'
+      );
     } finally {
       setSubmitting(false);
     }

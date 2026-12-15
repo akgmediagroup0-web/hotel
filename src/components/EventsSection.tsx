@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { HOTEL_IMAGES } from '../data/hotelData';
+import { createEventEnquiry } from '../services/hotelApi';
 import { LuxuryImage } from './LuxuryImage';
 
 const EVENT_TYPES = [
@@ -46,28 +47,21 @@ export const EventsSection: React.FC = () => {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/event-enquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          eventType,
-          preferredDate,
-          guestCount,
-          venueSpace,
-          fullName,
-          email,
-          phone,
-          visionNotes,
-        }),
+      const data = await createEventEnquiry({
+        eventType,
+        preferredDate,
+        guestCount,
+        venueSpace,
+        fullName,
+        email,
+        phone,
+        visionNotes,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Could not submit your event enquiry.');
-      } else {
-        setEnquiryCode(data.enquiryCode);
-      }
-    } catch {
-      setError('Connection error while contacting our celebrations atelier.');
+      setEnquiryCode(data.enquiryCode);
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error ? err.message : 'Connection error while contacting our celebrations atelier.'
+      );
     } finally {
       setSubmitting(false);
     }

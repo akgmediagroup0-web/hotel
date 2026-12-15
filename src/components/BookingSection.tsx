@@ -2,6 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CalendarCheck, CheckCircle2, CreditCard, Lock, Search, ShieldCheck } from 'lucide-react';
 import { ROOMS_DATA, SPECIAL_PACKAGES } from '../data/hotelData';
 import type { BookingConfirmation } from '../types/hotel';
+import {
+  checkRoomAvailability,
+  createBooking,
+  lookupBooking,
+  type AvailabilityResponse,
+} from '../services/hotelApi';
 
 interface BookingSectionProps {
   selectedRoomId: string;
@@ -10,20 +16,7 @@ interface BookingSectionProps {
   onSelectPackageId: (packageId: string) => void;
 }
 
-interface AvailabilityResult {
-  available: boolean;
-  availableRooms: number;
-  requestedRooms: number;
-  roomName: string;
-  nights: number;
-  nightlyRate: number;
-  subtotal: number;
-  packageApplied: string | null;
-  packageRequirementNote: string | null;
-  discountAmount: number;
-  taxesAndLevies: number;
-  totalCost: number;
-}
+type AvailabilityResult = AvailabilityResponse;
 
 function getDefaultDates() {
   const inDate = new Date();
@@ -119,25 +112,18 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
 
     setCheckingAvailability(true);
     try {
-      const res = await fetch('/api/bookings/check-availability', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          roomId: selectedRoomId,
-          checkIn,
-          checkOut,
-          roomsCount,
-          packageId: selectedPackageId || undefined,
-        }),
+      const data = await checkRoomAvailability({
+        roomId: selectedRoomId,
+        checkIn,
+        checkOut,
+        roomsCount,
+        packageId: selectedPackageId || undefined,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setBookingError(data.error || 'Could not verify room availability.');
-      } else {
-        setAvailability(data);
-      }
-    } catch {
-      setBookingError('Unable to reach the reservations desk. Please retry.');
+      setAvailability(data);
+    } catch (err: unknown) {
+      setBookingError(
+        err instanceof Error ? err.message : 'Unable to reach the reservations desk. Please retry.'
+      );
     } finally {
       setCheckingAvailability(false);
     }
@@ -193,35 +179,28 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
           ? 'APAY'
           : cardNumber.replace(/\D/g, '').slice(-4) || '4242';
 
-      const res = await fetch('/api/bookings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          checkIn,
-          checkOut,
-          adults,
-          children,
-          roomsCount,
-          roomId: selectedRoomId,
-          packageId: selectedPackageId || undefined,
-          guestName,
-          email,
-          phone,
-          specialRequests,
-          paymentBrand: paymentMethod,
-          paymentLast4: last4,
-        }),
+      const data = await createBooking({
+        checkIn,
+        checkOut,
+        adults,
+        children,
+        roomsCount,
+        roomId: selectedRoomId,
+        packageId: selectedPackageId || undefined,
+        guestName,
+        email,
+        phone,
+        specialRequests,
+        paymentBrand: paymentMethod,
+        paymentLast4: last4,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setBookingError(data.error || 'Reservation could not be finalized.');
-      } else {
-        setConfirmation(data);
-        setCardNumber('');
-        setCardCvc('');
-      }
-    } catch {
-      setBookingError('Connection error while finalizing reservation.');
+      setConfirmation(data);
+      setCardNumber('');
+      setCardCvc('');
+    } catch (err: unknown) {
+      setBookingError(
+        err instanceof Error ? err.message : 'Connection error while finalizing reservation.'
+      );
     } finally {
       setSubmittingBooking(false);
     }
@@ -237,15 +216,12 @@ export const BookingSection: React.FC<BookingSectionProps> = ({
     }
     setLookupLoading(true);
     try {
-      const res = await fetch(`/api/bookings/${encodeURIComponent(lookupCode.trim())}`);
-      const data = await res.json();
-      if (!res.ok) {
-        setLookupError(data.error || 'Reservation not found.');
-      } else {
-        setLookupResult(data);
-      }
-    } catch {
-      setLookupError('Unable to retrieve reservation at this moment.');
+      const data = await lookupBooking(lookupCode);
+      setLookupResult(data);
+    } catch (err: unknown) {
+      setLookupError(
+        err instanceof Error ? err.message : 'Unable to retrieve reservation at this moment.'
+      );
     } finally {
       setLookupLoading(false);
     }
