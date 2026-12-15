@@ -1,0 +1,6 @@
+{
+  "name": "THE GRAND ROYALE",
+  "description": "Experience Luxury. Discover Comfort. Ultra-premium 5-star luxury hotel, bespoke suites, fine dining, thermal spa, and grand events.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
